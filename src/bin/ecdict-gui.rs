@@ -69,10 +69,8 @@ impl eframe::App for App {
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
-        // 启动时把记住的主题同步到标题栏
-        if self.focus_on_start {
-            set_title_bar_dark(self.dark);
-        }
+        // 每帧重新应用标题栏主题（防止 Windows 在窗口失焦/还原后自动还原为亮色）
+        set_title_bar_dark(self.dark);
 
         // 剪贴板监控：处理复制到的英文单词
         while let Some(word) = self.selection.try_recv() {
@@ -367,9 +365,13 @@ fn app_icon() -> egui::IconData {
 }
 
 /// 让 Windows 原生标题栏跟随亮/暗模式（沉浸式深色标题栏）。
+/// 窗口句柄缓存后复用；每帧调用可防止系统在失焦/还原后把标题栏重置回亮色。
 #[cfg(windows)]
 fn set_title_bar_dark(dark: bool) {
     use std::ffi::c_void;
+    use std::sync::atomic::{AtomicPtr, Ordering};
+
+    static HWND: AtomicPtr<c_void> = AtomicPtr::new(std::ptr::null_mut());
 
     #[link(name = "dwmapi")]
     extern "system" {
@@ -387,11 +389,15 @@ fn set_title_bar_dark(dark: bool) {
     }
 
     unsafe {
-        let title: Vec<u16> = "simple ecdict"
-            .encode_utf16()
-            .chain(std::iter::once(0))
-            .collect();
-        let hwnd = FindWindowW(std::ptr::null(), title.as_ptr());
+        let mut hwnd = HWND.load(Ordering::Relaxed);
+        if hwnd.is_null() {
+            let title: Vec<u16> = "simple ecdict"
+                .encode_utf16()
+                .chain(std::iter::once(0))
+                .collect();
+            hwnd = FindWindowW(std::ptr::null(), title.as_ptr());
+            HWND.store(hwnd, Ordering::Relaxed);
+        }
         if !hwnd.is_null() {
             let v: i32 = if dark { 1 } else { 0 };
             // DWMWA_USE_IMMERSIVE_DARK_MODE = 20
