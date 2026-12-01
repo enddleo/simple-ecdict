@@ -42,6 +42,7 @@ struct App {
     dark: bool,
     prev_focused: Option<bool>,
     prev_minimized: Option<bool>,
+    last_title_apply: Option<std::time::Instant>,
     selection: selection::SelectionWatcher,
 }
 
@@ -58,6 +59,7 @@ impl App {
             dark: false,
             prev_focused: None,
             prev_minimized: None,
+            last_title_apply: None,
             selection: selection::SelectionWatcher::start(cc.egui_ctx.clone()),
         }
     }
@@ -73,12 +75,19 @@ impl eframe::App for App {
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
-        // 窗口焦点/最小化状态变化时重新应用标题栏主题（防止 Windows 自动还原为亮色）
+        // 标题栏主题重设：焦点/最小化变化时立即重设，并每秒兜底重设一次，
+        // 以覆盖系统主题切换等其它导致标题栏还原的情况；频率低，避免抖动。
+        let now = std::time::Instant::now();
         let focused = ui.input(|i| i.viewport().focused);
         let minimized = ui.input(|i| i.viewport().minimized);
-        if self.prev_focused != focused || self.prev_minimized != minimized {
+        let state_changed = self.prev_focused != focused || self.prev_minimized != minimized;
+        let timed_out = self.last_title_apply.map_or(true, |t| {
+            now.duration_since(t) >= std::time::Duration::from_secs(1)
+        });
+        if state_changed || timed_out {
             self.prev_focused = focused;
             self.prev_minimized = minimized;
+            self.last_title_apply = Some(now);
             set_title_bar_dark(self.dark);
         }
 
