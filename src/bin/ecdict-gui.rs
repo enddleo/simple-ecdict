@@ -191,21 +191,11 @@ impl App {
                 } else {
                     egui::Color32::from_rgb(130, 130, 130)
                 };
-                // 顶部留白微调，让音标与单词视觉居中
-                egui::Frame::new()
-                    .inner_margin(egui::Margin {
-                        left: 4,
-                        right: 0,
-                        top: 2,
-                        bottom: 0,
-                    })
-                    .show(ui, |ui| {
-                        ui.label(
-                            egui::RichText::new(format!("/{}/", ph))
-                                .size(14.0)
-                                .color(ph_color),
-                        );
-                    });
+                ui.label(
+                    egui::RichText::new(format!("/{}/", ph))
+                        .size(14.0)
+                        .color(ph_color),
+                );
             }
         });
         ui.separator();
