@@ -170,6 +170,11 @@ impl eframe::App for App {
             ));
             self.needs_resize = false;
         }
+
+        // 定期重绘：egui 按需重绘（空闲时不重绘），
+        // 标题栏主题靠"每帧"重设来维持，所以需要周期性触发重绘。
+        ui.ctx()
+            .request_repaint_after(std::time::Duration::from_millis(200));
     }
 }
 
