@@ -42,9 +42,21 @@ jobs:
           path: target/release/ecdict-gui.exe
           if-no-files-found: error
 
+      - name: Extract changelog entry
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        run: |
+          $content = Get-Content -Raw -Encoding UTF8 CHANGELOG.md
+          $m = [regex]::Match($content, '(?s)## \[\d+\.\d+\.\d+\].*?(?=## \[\d+\.\d+\.\d+\]|\z)')
+          if ($m.Success) {
+            $m.Value.Trim() | Set-Content -Encoding UTF8 -NoNewline release_notes.md
+          } else {
+            "本次发布说明请查看 CHANGELOG.md" | Set-Content -Encoding UTF8 release_notes.md
+          }
+
       - name: Create GitHub Release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
           files: target/release/ecdict-gui.exe
-          generate_release_notes: true
+          body_path: release_notes.md
