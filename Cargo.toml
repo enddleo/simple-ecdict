@@ -1,6 +1,6 @@
 [package]
 name = "ecdict"
-version = "1.2.2"
+version = "1.2.3"
 edition = "2021"
 description = "simple ecdict 离线英汉词典（Windows GUI）"
 license = "MIT"

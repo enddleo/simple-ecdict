@@ -40,6 +40,8 @@ struct App {
     focus_on_start: bool,
     needs_resize: bool,
     dark: bool,
+    prev_focused: Option<bool>,
+    prev_minimized: Option<bool>,
     selection: selection::SelectionWatcher,
 }
 
@@ -54,6 +56,8 @@ impl App {
             focus_on_start: true,
             needs_resize: true,
             dark: false,
+            prev_focused: None,
+            prev_minimized: None,
             selection: selection::SelectionWatcher::start(cc.egui_ctx.clone()),
         }
     }
@@ -69,8 +73,14 @@ impl eframe::App for App {
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
-        // 每帧重新应用标题栏主题（防止 Windows 在窗口失焦/还原后自动还原为亮色）
-        set_title_bar_dark(self.dark);
+        // 窗口焦点/最小化状态变化时重新应用标题栏主题（防止 Windows 自动还原为亮色）
+        let focused = ui.input(|i| i.viewport().focused);
+        let minimized = ui.input(|i| i.viewport().minimized);
+        if self.prev_focused != focused || self.prev_minimized != minimized {
+            self.prev_focused = focused;
+            self.prev_minimized = minimized;
+            set_title_bar_dark(self.dark);
+        }
 
         // 剪贴板监控：处理复制到的英文单词
         while let Some(word) = self.selection.try_recv() {
